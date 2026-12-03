@@ -13,8 +13,8 @@ export type OrderStatus =
   | "FAILED"
   | "DRAFT";
 
-// Checkout can initiate COD or MYFATOORAH/MOYASAR (card/Apple Pay).
-export type PaymentMethod = "COD" | "MYFATOORAH" | "MOYASAR";
+// Checkout can initiate COD, MYFATOORAH/MOYASAR (card/Apple Pay), or TABBY (Pay in 4).
+export type PaymentMethod = "COD" | "MYFATOORAH" | "MOYASAR" | "TABBY";
 
 /** Public bootstrap from GET /orders/payment/moyasar/form-config (no order yet). */
 export type MoyasarFormBootstrap = {
@@ -95,7 +95,7 @@ export interface OrderShippingAddressInput {
   /** Neighborhood / community. Softened on express-checkout when omitted. */
   area: string;
   streetAddress?: string;
-  /** Selected delivery city (e.g. Riyadh) for express Apple Pay shipping. */
+  /** Selected delivery city (e.g. Riyadh) — used for express Apple Pay shipping and Tabby shipping_address.city. */
   city?: string;
   country?: string;
   deliveryZoneId?: string;

@@ -1,7 +1,7 @@
 "use client";
 
 import { LocalizedLink } from "@/components/ui/LocalizedLink";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
@@ -48,10 +48,13 @@ import {
   CashArrangementSummary,
   type CashArrangementSummaryProps,
 } from "./CashArrangementSummary";
+import { TabbyLogo } from "./TabbyLogo";
+import { TabbyCheckoutCard } from "./TabbyCheckoutCard";
 import {
   MoyasarPayForm,
   type MoyasarInitiatingResult,
 } from "./MoyasarPayForm";
+import { getTabbySnippetConfig } from "@/config/tabbyPublic";
 import { regionsApi } from "@/features/regions/api/regions.api";
 import { deliveryZonesApi } from "@/features/delivery-zones/api/delivery-zones.api";
 import { deliveryConfigApi } from "@/features/delivery-config/api/delivery-config.api";
@@ -444,23 +447,37 @@ export function CheckoutClient() {
     (Boolean(currentRegion?.applePayEnabled) || Boolean(currentRegion?.cardPaymentEnabled));
   const cardOnlineMethod: "MYFATOORAH" | "MOYASAR" =
     currentRegion?.onlinePaymentProvider === "MOYASAR" ? "MOYASAR" : "MYFATOORAH";
-  const onlinePayAvailable = cardOnlineAvailable;
-  const [paymentMethod, setPaymentMethod] = useState<"COD" | "MYFATOORAH" | "MOYASAR">(
-    "COD"
-  );
+  // Legacy alias kept for prop names / nested components.
+  const myFatoorahAvailable = cardOnlineAvailable;
+  // Tabby Pay-in-4 — independent region toggle (does not require card online payment).
+  const tabbyAvailable = Boolean(currentRegion?.tabbyEnabled);
+  // Any redirect-based online method (legacy name kept for prop wiring below).
+  const onlinePayAvailable = cardOnlineAvailable || tabbyAvailable;
+  const [paymentMethod, setPaymentMethod] = useState<
+    "COD" | "MYFATOORAH" | "MOYASAR" | "TABBY"
+  >("COD");
   // Moyasar regions: default to the always-visible card form unless the customer
-  // explicitly picks COD (tracked so we don't fight their choice).
+  // explicitly picks Tabby / COD (tracked so we don't fight their choice).
   const paymentTouchedRef = useRef(false);
-  const selectPaymentMethod = (method: "COD" | "MYFATOORAH" | "MOYASAR") => {
+  const selectPaymentMethod = (
+    method: "COD" | "MYFATOORAH" | "MOYASAR" | "TABBY"
+  ) => {
     paymentTouchedRef.current = true;
     setPaymentMethod(method);
   };
-  const payingOnline =
+  // After Tabby rejects a session, block further Place-order clicks until the cart,
+  // phone, or email changes (or the page reloads) — Tabby QA requirement.
+  const [tabbyRejected, setTabbyRejected] = useState(false);
+  const payingCardOnline =
     (paymentMethod === "MYFATOORAH" || paymentMethod === "MOYASAR") && cardOnlineAvailable;
+  const payingOnline = payingCardOnline || (paymentMethod === "TABBY" && tabbyAvailable);
 
   // COD unavailability only blocks a COD order — an online payment is unaffected by it.
   const placeOrderBlocked =
-    (!payingOnline && codUnavailable) || belowMinOrder || aboveMaxOrder;
+    (!payingOnline && codUnavailable) ||
+    belowMinOrder ||
+    aboveMaxOrder ||
+    (paymentMethod === "TABBY" && tabbyRejected);
 
   // Keep the selected method valid as region / COD / provider changes.
   useEffect(() => {
@@ -468,14 +485,17 @@ export function CheckoutClient() {
       (paymentMethod === "MYFATOORAH" || paymentMethod === "MOYASAR") &&
       !cardOnlineAvailable
     ) {
-      setPaymentMethod("COD");
+      setPaymentMethod(tabbyAvailable ? "TABBY" : "COD");
     } else if (
       (paymentMethod === "MYFATOORAH" || paymentMethod === "MOYASAR") &&
       paymentMethod !== cardOnlineMethod
     ) {
       setPaymentMethod(cardOnlineMethod);
-    } else if (paymentMethod === "COD" && codUnavailable && cardOnlineAvailable) {
-      setPaymentMethod(cardOnlineMethod);
+    } else if (paymentMethod === "TABBY" && !tabbyAvailable) {
+      setPaymentMethod(cardOnlineAvailable ? cardOnlineMethod : "COD");
+    } else if (paymentMethod === "COD" && codUnavailable) {
+      if (cardOnlineAvailable) setPaymentMethod(cardOnlineMethod);
+      else if (tabbyAvailable) setPaymentMethod("TABBY");
     } else if (
       !paymentTouchedRef.current &&
       paymentMethod === "COD" &&
@@ -485,8 +505,16 @@ export function CheckoutClient() {
       // Moyasar: card form is always on the page — default to it (no "Pay online" radio).
       setPaymentMethod("MOYASAR");
     }
-  }, [cardOnlineAvailable, cardOnlineMethod, codUnavailable, paymentMethod]);
+  }, [
+    cardOnlineAvailable,
+    cardOnlineMethod,
+    tabbyAvailable,
+    codUnavailable,
+    paymentMethod,
+  ]);
 
+  const watchedPhone = watchNewAddr("phone");
+  const watchedEmail = watchNewAddr("email");
   const cartFingerprint = useMemo(
     () =>
       cart.items
@@ -494,6 +522,39 @@ export function CheckoutClient() {
         .join("|"),
     [cart.items]
   );
+  // Snapshot contact+cart when Tabby rejects; clear the lock as soon as any of
+  // them change (Tabby QA: phone/email/cart update must re-enable Place order).
+  const tabbyRejectSnapshotRef = useRef<{
+    phone: string;
+    email: string;
+    cart: string;
+  } | null>(null);
+  const clearTabbyRejection = useCallback(() => {
+    const hadRejection = tabbyRejectSnapshotRef.current !== null;
+    tabbyRejectSnapshotRef.current = null;
+    setTabbyRejected(false);
+    if (hadRejection) setSubmitError(null);
+  }, []);
+  useEffect(() => {
+    if (!tabbyRejected) return;
+    const snap = tabbyRejectSnapshotRef.current;
+    if (!snap) return;
+    const phone = String(watchedPhone ?? "");
+    const email = String(watchedEmail ?? "");
+    if (
+      phone !== snap.phone ||
+      email !== snap.email ||
+      cartFingerprint !== snap.cart
+    ) {
+      clearTabbyRejection();
+    }
+  }, [
+    tabbyRejected,
+    cartFingerprint,
+    watchedPhone,
+    watchedEmail,
+    clearTabbyRejection,
+  ]);
 
   // VAT preview for the current region. The public endpoint intentionally omits the
   // SPECIFIC_PRODUCTS/SPECIFIC_CATEGORIES scope lists (that's catalog-scoping data, not
@@ -631,12 +692,13 @@ export function CheckoutClient() {
     }
   };
 
-  // Reused by Place order (COD / MyFatoorah) and Moyasar on_initiating.
+  // Reused by Place order (COD / MyFatoorah / Tabby) and Moyasar on_initiating.
   const createCheckoutOrder = async (
-    methodOverride?: "COD" | "MYFATOORAH" | "MOYASAR"
+    methodOverride?: "COD" | "MYFATOORAH" | "MOYASAR" | "TABBY"
   ) => {
     const method = methodOverride ?? paymentMethod;
-    const methodIsOnline = method === "MYFATOORAH" || method === "MOYASAR";
+    const methodIsOnline =
+      method === "MYFATOORAH" || method === "MOYASAR" || method === "TABBY";
     if (deliveryType === "SCHEDULED" && !scheduledDeliveryAt) {
       throw new Error(t("checkout.chooseDeliveryDateError"));
     }
@@ -694,12 +756,19 @@ export function CheckoutClient() {
       throw new Error(t("checkout.chooseAddress"));
     }
 
+    // City for Tabby/shipping: zone name (e.g. Riyadh) when the form has no
+    // free-text city field — never leave it empty so Tabby doesn't get "City".
+    const zoneCityName =
+      zones.find((z) => z.id === inlineAddress?.deliveryZoneId)?.name ||
+      selectedCity ||
+      undefined;
     const shippingAddress = inlineAddress
       ? {
           fullName: inlineAddress.fullName,
           // Strip the spaces/dashes the input allows for readability — the
           // stored value should be one clean digit string, not "+97150 123-4567".
           phone: `${dialCode}${normalizePhoneDigits(inlineAddress.phone).replace(/[\s-]/g, "")}`,
+          city: zoneCityName,
           area: inlineAddress.area,
           deliveryZoneId: inlineAddress.deliveryZoneId || undefined,
         }
@@ -778,6 +847,7 @@ export function CheckoutClient() {
       let guest = moyasarPendingRef.current?.isGuest ?? !isAuthed;
 
       if (!orderId) {
+        // Always charge as MOYASAR even if Tabby/COD radio was selected earlier.
         const order = await createCheckoutOrder("MOYASAR");
         orderId = order.id;
         guest = !isAuthed;
@@ -848,7 +918,7 @@ export function CheckoutClient() {
 
       // Online: the order is PENDING_PAYMENT and the cart is kept until payment lands.
       if (payingOnline) {
-        // MyFatoorah: hosted redirect URL.
+        // MyFatoorah / Tabby: hosted redirect URL.
         const returnUrl = isAuthed
           ? `${window.location.origin}${localize(ROUTES.orderSuccess)}`
           : `${window.location.origin}${localize(ROUTES.orderSuccess)}?guest=1`;
@@ -866,11 +936,8 @@ export function CheckoutClient() {
       return { order };
     },
     onSuccess: ({ order, paymentUrl }) => {
-      // Online redirect (MyFatoorah): DON'T clear the cart yet.
+      // Online redirect (MyFatoorah / Tabby): DON'T clear the cart yet.
       if (paymentUrl) {
-        // Guest online payment: stash the order so the success page can render it after the
-        // MyFatoorah round-trip (guests can't refetch an order). sessionStorage survives the
-        // same-tab redirect out to MyFatoorah and back.
         if (!isAuthed) {
           try {
             sessionStorage.setItem(STORAGE_KEYS.guestOrder, JSON.stringify(order));
@@ -913,6 +980,23 @@ export function CheckoutClient() {
           : err instanceof Error
           ? err.message
           : t("checkout.orderFailed");
+      // Tabby session rejected — keep method selected but block further Place-order
+      // until cart / phone / email change (see tabbyRejected effect above).
+      if (
+        paymentMethod === "TABBY" &&
+        err instanceof ApiError &&
+        (err.status === 422 ||
+          /unable to approve|spending limit|minimum amount|not_available|order_amount/i.test(
+            message
+          ))
+      ) {
+        tabbyRejectSnapshotRef.current = {
+          phone: String(watchedPhone ?? ""),
+          email: String(watchedEmail ?? ""),
+          cart: cartFingerprint,
+        };
+        setTabbyRejected(true);
+      }
       setSubmitError(message);
       toast.error({ title: t("checkout.checkoutFailed"), description: message });
     },
@@ -1009,6 +1093,7 @@ export function CheckoutClient() {
             orderMessage={orderMessage}
             onOrderMessageChange={setOrderMessage}
             submitError={submitError}
+            onContactChange={clearTabbyRejection}
           />
 
           <OrderReviewCard
@@ -1048,6 +1133,8 @@ export function CheckoutClient() {
             deliveryConfig={deliveryConfig}
             codUnavailable={codUnavailable}
             onlinePayAvailable={onlinePayAvailable}
+            myFatoorahAvailable={myFatoorahAvailable}
+            tabbyAvailable={tabbyAvailable}
             paymentMethod={paymentMethod}
             onPaymentMethodChange={selectPaymentMethod}
             cardOnlineMethod={cardOnlineMethod}
@@ -1070,6 +1157,8 @@ export function CheckoutClient() {
                 description: message,
               });
             }}
+            tabbyRejected={tabbyRejected}
+            tabbyRejectMessage={tabbyRejected ? submitError : null}
             belowMinOrder={belowMinOrder}
             aboveMaxOrder={aboveMaxOrder}
             minOrderAmount={minOrderAmount}
@@ -1184,6 +1273,8 @@ interface BillingShippingCardProps {
   orderMessage: string;
   onOrderMessageChange: (v: string) => void;
   submitError: string | null;
+  /** Fired when phone or email is edited — clears Tabby rejection lock. */
+  onContactChange?: () => void;
 }
 
 function BillingShippingCard({
@@ -1208,9 +1299,11 @@ function BillingShippingCard({
   orderMessage,
   onOrderMessageChange,
   submitError,
+  onContactChange,
 }: BillingShippingCardProps) {
   const { t, locale: uiLocale } = useT();
   const phoneField = regNewAddr("phone");
+  const emailField = regNewAddr("email");
   const zoneRequired = !zonesLoading && zones.length > 0;
   return (
     <Card variant="flat" padding="lg" className="flex flex-col gap-5">
@@ -1382,9 +1475,10 @@ function BillingShippingCard({
                 className={`h-full min-w-0 flex-1 rounded-e-2xl bg-transparent px-3 text-start text-sm text-ink-900 placeholder:text-ink-400 focus:outline-none ${PHONE_LTR_CLASS}`}
                 onKeyDown={(event) => handlePhoneKeyDown(event, phoneDigitLimit)}
                 {...phoneField}
-                onChange={(event) =>
-                  handlePhoneInputChange(event, uiLocale, phoneField.onChange, phoneDigitLimit)
-                }
+                onChange={(event) => {
+                  handlePhoneInputChange(event, uiLocale, phoneField.onChange, phoneDigitLimit);
+                  onContactChange?.();
+                }}
               />
             </div>
             {newAddrErrors.phone?.message ? (
@@ -1400,7 +1494,11 @@ function BillingShippingCard({
               hint={t("checkout.emailHint")}
               error={newAddrErrors.email?.message}
               containerClassName="sm:col-span-2"
-              {...regNewAddr("email")}
+              {...emailField}
+              onChange={(event) => {
+                emailField.onChange(event);
+                onContactChange?.();
+              }}
             />
           ) : null}
         </div>
@@ -1595,10 +1693,12 @@ interface OrderReviewCardProps {
   /** Resolved delivery config for the active area (undefined while loading). */
   deliveryConfig: ResolvedDeliveryConfig | undefined;
   codUnavailable: boolean;
-  /** Card / Apple Pay online payment offered for this region. */
+  /** Any redirect online method (MyFatoorah and/or Tabby) offered for this region. */
   onlinePayAvailable: boolean;
-  paymentMethod: "COD" | "MYFATOORAH" | "MOYASAR";
-  onPaymentMethodChange: (v: "COD" | "MYFATOORAH" | "MOYASAR") => void;
+  myFatoorahAvailable: boolean;
+  tabbyAvailable: boolean;
+  paymentMethod: "COD" | "MYFATOORAH" | "MOYASAR" | "TABBY";
+  onPaymentMethodChange: (v: "COD" | "MYFATOORAH" | "MOYASAR" | "TABBY") => void;
   /** Resolved card gateway for this region (MyFatoorah or Moyasar). */
   cardOnlineMethod: "MYFATOORAH" | "MOYASAR";
   applePayEnabled: boolean;
@@ -1608,6 +1708,9 @@ interface OrderReviewCardProps {
   moyasarBootstrapError: string | null;
   onMoyasarInitiating: () => Promise<false | MoyasarInitiatingResult>;
   onMoyasarFailure: (message: string) => void;
+  /** Tabby session was rejected — Place order stays blocked until cart/phone/email change. */
+  tabbyRejected: boolean;
+  tabbyRejectMessage: string | null;
   belowMinOrder: boolean;
   aboveMaxOrder: boolean;
   minOrderAmount: number | null;
@@ -1648,6 +1751,8 @@ function OrderReviewCard({
   deliveryConfig,
   codUnavailable,
   onlinePayAvailable,
+  myFatoorahAvailable,
+  tabbyAvailable,
   paymentMethod,
   onPaymentMethodChange,
   cardOnlineMethod,
@@ -1658,6 +1763,8 @@ function OrderReviewCard({
   moyasarBootstrapError,
   onMoyasarInitiating,
   onMoyasarFailure,
+  tabbyRejected,
+  tabbyRejectMessage,
   belowMinOrder,
   aboveMaxOrder,
   minOrderAmount,
@@ -1667,15 +1774,17 @@ function OrderReviewCard({
   const { currency, locale } = useCurrency();
   const { t, locale: appLocale } = useT();
   const localize = useLocalizedHref();
+  const tabbySnippet = getTabbySnippetConfig();
   // Moyasar: card form is always on checkout (no "Pay online" radio to expand).
   const showMoyasarInline =
-    cardOnlineMethod === "MOYASAR" && onlinePayAvailable;
+    cardOnlineMethod === "MOYASAR" && myFatoorahAvailable;
   const moyasarMethods = useMemo(() => {
     const methods: string[] = [];
     if (cardPaymentEnabled) methods.push("creditcard");
     if (applePayEnabled) methods.push("applepay");
     return methods.length > 0 ? methods : ["creditcard"];
-  }, [cardPaymentEnabled, applePayEnabled]);
+  }, [applePayEnabled, cardPaymentEnabled]);
+  // Cart total in minor units for the form preview; on_initiating replaces with server amount.
   const moyasarPreviewAmount = Math.max(100, Math.round(total * 100));
 
   // ONE combined VAT figure = product VAT + cash-arrangement fee VAT (both at the same rate),
@@ -2080,7 +2189,7 @@ function OrderReviewCard({
                   />
                 ) : null}
               </div>
-            ) : (
+            ) : myFatoorahAvailable ? (
               <label
                 className={cn(
                   "flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition",
@@ -2097,10 +2206,53 @@ function OrderReviewCard({
                   onChange={() => onPaymentMethodChange("MYFATOORAH")}
                 />
                 <div>
-                  <p className="font-medium text-ink-900">{t("checkout.payOnline")}</p>
+                  <p className="font-medium text-ink-900">{t("checkout.payCard")}</p>
+                  <p className="mt-0.5 text-xs text-ink-500">
+                    {t("checkout.payCardHint")}
+                  </p>
                 </div>
               </label>
-            )}
+            ) : null}
+
+            {tabbyAvailable ? (
+              <div
+                className={cn(
+                  "rounded-2xl border p-4 transition",
+                  paymentMethod === "TABBY"
+                    ? "border-ink-900 bg-cream-50"
+                    : "border-ink-200 bg-white"
+                )}
+              >
+                <label className="flex cursor-pointer items-start gap-3">
+                  <input
+                    type="radio"
+                    name="payment"
+                    className="mt-1 h-4 w-4 accent-ink-900"
+                    checked={paymentMethod === "TABBY"}
+                    onChange={() => onPaymentMethodChange("TABBY")}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-medium text-ink-900">{t("checkout.payTabby")}</p>
+                      <TabbyLogo className="h-5 w-auto shrink-0" />
+                    </div>
+                    {tabbyRejected && tabbyRejectMessage ? (
+                      <p className="mt-1 text-xs text-bloom-700">{tabbyRejectMessage}</p>
+                    ) : null}
+                  </div>
+                </label>
+                {paymentMethod === "TABBY" && tabbySnippet.configured ? (
+                  <TabbyCheckoutCard
+                    key={`tabby-card-${Number(total).toFixed(2)}-${currency}`}
+                    price={total}
+                    currency={currency}
+                    lang={appLocale === "ar" ? "ar" : "en"}
+                    publicKey={tabbySnippet.publicKey}
+                    merchantCode={tabbySnippet.merchantCode}
+                  />
+                ) : null}
+              </div>
+            ) : null}
 
             {!codUnavailable ? (
               <label
@@ -2168,7 +2320,7 @@ function OrderReviewCard({
           </div>
         ) : null}
 
-        {/* Moyasar card form pays itself; Place order only for COD / MyFatoorah. */}
+        {/* Moyasar card form pays itself; Place order only for COD / Tabby / MyFatoorah. */}
         {paymentMethod === "MOYASAR" ? null : (
           <Button
             type="button"

@@ -350,10 +350,12 @@ export function OrderDetailPage({ id }: { id: string }) {
             <p className="text-sm text-ink-700">
               {order.paymentMethod === "COD"
                 ? t("admin.orderDetailPage.codLabel")
-                : order.paymentMethod === "MYFATOORAH" ||
-                    order.paymentMethod === "MOYASAR"
-                  ? t("checkout.payOnline")
-                  : order.paymentMethod}
+                : order.paymentMethod === "TABBY"
+                  ? t("checkout.payTabby")
+                  : order.paymentMethod === "MYFATOORAH" ||
+                      order.paymentMethod === "MOYASAR"
+                    ? t("checkout.payOnline")
+                    : order.paymentMethod}
             </p>
           </section>
         </aside>

@@ -7,8 +7,10 @@ export const STORAGE_KEYS = {
   // Holds the order returned by guest checkout so the success page can render it
   // without an authenticated refetch (guests can't call GET /orders/:id).
   guestOrder: "amoonis.guestOrder",
-  // Tracks a PENDING_PAYMENT online order (MyFatoorah redirect / Moyasar embed) so
-  // return pages can clear the local cart once PAID.
+  // Tracks a PENDING_PAYMENT online order (Tabby / MyFatoorah redirect, Moyasar embed) so
+  // return pages can clear the local cart once PAID. If the guest pays and closes the tab
+  // (never hits the success page), the next site visit polls /orders/:id/status and clears
+  // the local cart once PAID (webhook path).
   pendingOnlineOrder: "amoonis.pendingOnlineOrder",
   // Prefix (order id appended) marking a GTM "purchase" event already pushed for
   // that order, so a refresh/remount of the confirmation page never double-fires

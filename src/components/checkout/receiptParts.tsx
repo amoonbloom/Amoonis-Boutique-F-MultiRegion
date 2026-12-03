@@ -413,10 +413,12 @@ export function ReceiptCard({ order }: { order: ApiOrder }) {
               value={
                 order.paymentMethod === "COD"
                   ? t("checkout.cod")
-                  : order.paymentMethod === "MYFATOORAH" ||
-                      order.paymentMethod === "MOYASAR"
-                    ? t("checkout.payOnline")
-                    : order.paymentMethod
+                  : order.paymentMethod === "TABBY"
+                    ? t("checkout.payTabby")
+                    : order.paymentMethod === "MYFATOORAH" ||
+                        order.paymentMethod === "MOYASAR"
+                      ? t("checkout.payOnline")
+                      : order.paymentMethod
               }
             />
             <MetaRow
