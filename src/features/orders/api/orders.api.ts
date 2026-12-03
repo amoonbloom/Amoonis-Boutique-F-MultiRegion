@@ -147,8 +147,8 @@ export const ordersApi = {
     return data.data;
   },
 
-  // Start online payment for a PENDING_PAYMENT order (MYFATOORAH / MOYASAR).
-  // MyFatoorah → mode=redirect + paymentUrl. Moyasar → mode=embedded + form config
+  // Start online payment for a PENDING_PAYMENT order (MYFATOORAH / MOYASAR / TABBY).
+  // MyFatoorah/Tabby → mode=redirect + paymentUrl. Moyasar → mode=embedded + form config
   // (card form mounts inline on checkout — customer stays on our site).
   async pay(
     id: string,

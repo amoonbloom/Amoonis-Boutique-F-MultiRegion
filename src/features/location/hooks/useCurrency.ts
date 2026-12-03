@@ -65,6 +65,7 @@ export function useCurrency() {
     onlinePaymentProvider: region?.onlinePaymentProvider ?? null,
     applePayEnabled: region?.applePayEnabled ?? true,
     cardPaymentEnabled: region?.cardPaymentEnabled ?? true,
+    tabbyEnabled: region?.tabbyEnabled ?? false,
     shortAddressEnabled: region?.shortAddressEnabled ?? false,
   };
 }

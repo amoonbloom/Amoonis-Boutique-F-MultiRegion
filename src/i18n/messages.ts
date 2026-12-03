@@ -444,6 +444,8 @@ export const messages = {
       codAvailability: "Available across the GCC.",
       payOnline: "Pay online (Card / Apple Pay)",
       payOnlineHint: "Pay securely now with your card or Apple Pay. You'll be taken to our payment provider and back once it's done.",
+      payCard: "Pay online (Card / Apple Pay)",
+      payCardHint: "Pay the full amount now securely with card or Apple Pay.",
       moyasarPayEyebrow: "Secure payment",
       moyasarPayTitle: "Pay for your order",
       moyasarPayHint: "Enter your card details below. Total due: {amount}.",
@@ -457,6 +459,12 @@ export const messages = {
       moyasarCheckoutDescription: "Amoon Bloom order",
       moyasarUseForm: "Use the card form above to pay.",
       backToCheckout: "Back to checkout",
+      payTabby: "Pay later with Tabby",
+      payTabbyHint: "4 interest-free payments. No fees.",
+      tabbyCancelMessage:
+        "You aborted the payment. Please retry or choose another payment method.",
+      tabbyFailureMessage:
+        "Sorry, Tabby is unable to approve this purchase. Please use an alternative payment method for your order.",
       cashArrangementTitle: "Add cash arrangement",
       cashArrangementSubtitle: "Optional for flower orders",
       cashAmountLabel: "Cash amount",
@@ -1842,6 +1850,8 @@ export const messages = {
           "Show Apple Pay as an online payment option in this region. Requires online payment to be on. For MyFatoorah, also enable Apple Pay and register the website domain in the MyFatoorah dashboard; for Moyasar, enable Apple Pay in the Moyasar dashboard.",
         cardPaymentEnabledLabel: "Card payment",
         cardPaymentEnabledHint: "Show card payment as an online option in this region. Requires online payment to be on.",
+        tabbyEnabledLabel: "Tabby (Pay in 4)",
+        tabbyEnabledHint: "Offer Tabby Buy Now, Pay Later in this region. Independent of card/Apple Pay — enable once Tabby keys are configured for this region's currency.",
         shortAddressEnabledLabel: "National Address (short code) required",
         shortAddressEnabledHint:
           "Show and require the 8-character National Address short code at checkout (4 letters + 4 digits). Enable for Saudi Arabia only; leave off for other regions.",
@@ -2567,6 +2577,8 @@ export const messages = {
       codAvailability: "متاح في جميع أنحاء دول الخليج.",
       payOnline: "ادفع إلكترونيا (بطاقة / Apple Pay)",
       payOnlineHint: "ادفع الآن بأمان ببطاقتك أو عبر Apple Pay. سيتم تحويلك إلى مزود الدفع ثم إعادتك بعد اكتمال العملية.",
+      payCard: "الدفع الإلكتروني (بطاقة / Apple Pay)",
+      payCardHint: "ادفع المبلغ كاملاً الآن بأمان عبر البطاقة أو Apple Pay.",
       moyasarPayEyebrow: "دفع آمن",
       moyasarPayTitle: "ادفع طلبك",
       moyasarPayHint: "أدخل بيانات بطاقتك أدناه. المبلغ المستحق: {amount}.",
@@ -2580,6 +2592,12 @@ export const messages = {
       moyasarCheckoutDescription: "طلب أمون بلوم",
       moyasarUseForm: "استخدم نموذج البطاقة أعلاه للدفع.",
       backToCheckout: "العودة إلى إتمام الشراء",
+      payTabby: "ادفع لاحقًا مع تابي",
+      payTabbyHint: "4 دفعات بدون فوائد.",
+      tabbyCancelMessage:
+        "لقد ألغيت الدفعة. فضلاً حاول مجددًا أو اختر طريقة دفع أخرى.",
+      tabbyFailureMessage:
+        "نأسف، تابي غير قادرة على الموافقة على هذه العملية. الرجاء استخدام طريقة دفع أخرى.",
       cashArrangementTitle: "إضافة ترتيب مالي نقدي",
       cashArrangementSubtitle: "اختياري لطلبات الزهور",
       cashAmountLabel: "المبلغ النقدي",
@@ -3951,6 +3969,8 @@ export const messages = {
           "إظهار Apple Pay كخيار دفع إلكتروني في هذه المنطقة. يتطلب تفعيل الدفع الإلكتروني. لماي فاتورة: فعّل Apple Pay وسجّل نطاق الموقع في لوحة ماي فاتورة؛ لميسر: فعّل Apple Pay في لوحة ميسر.",
         cardPaymentEnabledLabel: "الدفع بالبطاقة",
         cardPaymentEnabledHint: "إظهار الدفع بالبطاقة كخيار إلكتروني في هذه المنطقة. يتطلب تفعيل الدفع الإلكتروني.",
+        tabbyEnabledLabel: "تابي (ادفع على 4)",
+        tabbyEnabledHint: "توفير تابي للشراء الآن والدفع لاحقاً في هذه المنطقة. مستقل عن البطاقة / Apple Pay — فعّله بعد إعداد مفاتيح تابي لعملة هذه المنطقة.",
         shortAddressEnabledLabel: "العنوان الوطني (الرمز المختصر) مطلوب",
         shortAddressEnabledHint:
           "إظهار وطلب رمز العنوان الوطني المكوّن من 8 خانات عند الدفع (4 أحرف + 4 أرقام). فعّله للسعودية فقط واتركه معطّلاً لباقي المناطق.",
