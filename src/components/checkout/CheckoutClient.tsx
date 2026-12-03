@@ -485,7 +485,8 @@ export function CheckoutClient() {
       (paymentMethod === "MYFATOORAH" || paymentMethod === "MOYASAR") &&
       !cardOnlineAvailable
     ) {
-      setPaymentMethod(tabbyAvailable ? "TABBY" : "COD");
+      // Same as main: fall back to COD. (If COD is unavailable, the branch below moves to Tabby.)
+      setPaymentMethod("COD");
     } else if (
       (paymentMethod === "MYFATOORAH" || paymentMethod === "MOYASAR") &&
       paymentMethod !== cardOnlineMethod
