@@ -6,7 +6,7 @@ import { queryKeys } from "@/services/queryKeys";
 import { Badge } from "@/components/ui";
 import { PageHeader } from "@/components/admin/PageHeader";
 import { Spinner } from "@/components/ui/Loader";
-import { formatCurrency, formatDate, formatDayCount } from "@/lib/format";
+import { formatCurrency, formatDate, formatDateTime, formatDayCount } from "@/lib/format";
 import { OrderDeliveryInfo } from "@/features/orders/components/OrderDeliveryInfo";
 import {
   ORDER_STATUSES,
@@ -15,6 +15,7 @@ import {
   PAYMENT_STATUS_LABEL_KEY,
   PAYMENT_STATUS_TONE,
 } from "./orderStatus";
+import { PAYMENT_FAILURE_HINT_KEY, PAYMENT_FAILURE_LABEL_KEY } from "@/features/orders/constants";
 import { OrderInvoiceDownload } from "./OrderInvoiceDownload";
 import { SelectedOptions } from "@/features/products/components/SelectedOptions";
 import { OrderItemExtras } from "@/features/orders/components/OrderItemExtras";
@@ -358,6 +359,64 @@ export function OrderDetailPage({ id }: { id: string }) {
                     : order.paymentMethod}
             </p>
           </section>
+
+          {order.paymentFailure && order.paymentStatus !== "PAID" ? (
+            <section
+              className="rounded-2xl border border-bloom-200 bg-bloom-50/60 p-5 sm:p-6"
+              data-testid="payment-failure-section"
+            >
+              <h3 className="mb-3 font-display text-lg text-ink-900">
+                {t("admin.orderDetailPage.paymentFailure.heading")}
+              </h3>
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge tone="danger">
+                  {t(PAYMENT_FAILURE_LABEL_KEY[order.paymentFailure.category] ?? PAYMENT_FAILURE_LABEL_KEY.UNKNOWN)}
+                </Badge>
+              </div>
+              <p className="mt-2 text-sm text-ink-700">
+                {t(PAYMENT_FAILURE_HINT_KEY[order.paymentFailure.category] ?? PAYMENT_FAILURE_HINT_KEY.UNKNOWN)}
+              </p>
+              {order.paymentFailure.inferred ? (
+                <p className="mt-2 rounded-lg bg-white px-3 py-2 text-xs text-ink-500">
+                  {t("admin.orderDetailPage.paymentFailure.estimated")}
+                </p>
+              ) : null}
+              <dl className="mt-4 space-y-2 text-sm">
+                {order.paymentFailure.message ? (
+                  <div>
+                    <dt className="text-xs uppercase tracking-wide text-ink-500">
+                      {t("admin.orderDetailPage.paymentFailure.gatewayMessage")}
+                    </dt>
+                    <dd className="break-words text-ink-900">{order.paymentFailure.message}</dd>
+                  </div>
+                ) : null}
+                {order.paymentFailure.code ? (
+                  <div>
+                    <dt className="text-xs uppercase tracking-wide text-ink-500">
+                      {t("admin.orderDetailPage.paymentFailure.errorCode")}
+                    </dt>
+                    <dd className="font-mono text-ink-900">{order.paymentFailure.code}</dd>
+                  </div>
+                ) : null}
+                {order.paymentFailure.source ? (
+                  <div>
+                    <dt className="text-xs uppercase tracking-wide text-ink-500">
+                      {t("admin.orderDetailPage.paymentFailure.gateway")}
+                    </dt>
+                    <dd className="text-ink-900">{order.paymentFailure.source}</dd>
+                  </div>
+                ) : null}
+                {order.paymentFailure.occurredAt ? (
+                  <div>
+                    <dt className="text-xs uppercase tracking-wide text-ink-500">
+                      {t("admin.orderDetailPage.paymentFailure.recorded")}
+                    </dt>
+                    <dd className="text-ink-900">{formatDateTime(order.paymentFailure.occurredAt)}</dd>
+                  </div>
+                ) : null}
+              </dl>
+            </section>
+          ) : null}
         </aside>
       </div>
     </div>

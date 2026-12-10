@@ -62,6 +62,33 @@ export type DeliveryType = "STANDARD" | "SCHEDULED";
 
 export type PaymentStatus = "UNPAID" | "PAID" | "FAILED";
 
+/** Why an online payment failed — set by the backend; admin-only (never sent to customers). */
+export type PaymentFailureCategory =
+  | "CUSTOMER_CANCELLED"
+  | "ABANDONED"
+  | "CARD_DECLINED"
+  | "AUTHENTICATION_FAILED"
+  | "INSUFFICIENT_FUNDS"
+  | "MERCHANT_CONFIG"
+  | "NOT_APPROVED"
+  | "EXPIRED"
+  | "GATEWAY_ERROR"
+  | "AMOUNT_MISMATCH"
+  | "UNKNOWN";
+
+export interface PaymentFailure {
+  category: PaymentFailureCategory;
+  /** Gateway's own wording / our explanation (English). */
+  message: string | null;
+  /** Raw gateway error code, e.g. "MF001". */
+  code: string | null;
+  /** Gateway that reported it: MYFATOORAH | MOYASAR | TABBY (null when unknown). */
+  source: string | null;
+  /** True when this is our best guess (e.g. "customer probably left"), not a gateway report. */
+  inferred: boolean;
+  occurredAt: string | null;
+}
+
 /** Matches `toOrderResponsePayload`'s actual `?? null` mapping — every field
  * here can genuinely be null (e.g. every legacy field is null for an order
  * placed through the current area/zone-based checkout). Never assume a field
@@ -223,6 +250,8 @@ export interface ApiOrder {
   appliedPromoCode: string | null;
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
+  /** Why the latest online payment failed. Admin responses only; null/absent otherwise. */
+  paymentFailure?: PaymentFailure | null;
   /** Currency the order was totaled/charged in (e.g. "AED", "SAR"). */
   currency?: string;
   /** Region the order was placed in. */
@@ -285,6 +314,8 @@ export interface ApiOrderListRow {
   paymentStatus?: PaymentStatus;
   /** How the customer chose to pay (COD vs online). Absent on legacy list rows — treat as COD. */
   paymentMethod?: PaymentMethod;
+  /** Why the latest online payment failed (admin list only). */
+  paymentFailure?: PaymentFailure | null;
   itemCount: number;
   createdAt: string;
   updatedAt: string;
