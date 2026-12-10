@@ -1,4 +1,4 @@
-import type { OrderStatus, PaymentStatus, PaymentMethod } from "./types";
+import type { OrderStatus, PaymentStatus, PaymentMethod, PaymentFailureCategory } from "./types";
 import type { MessageKey } from "@/i18n";
 
 type StatusTone =
@@ -112,6 +112,35 @@ export const PAYMENT_STATUS_LABEL_KEY: Record<PaymentStatus, MessageKey> = {
   PAID: "paymentStatus.PAID",
   UNPAID: "paymentStatus.UNPAID",
   FAILED: "paymentStatus.FAILED",
+};
+
+/** Admin "Why the payment failed" labels + one-line explanations (i18n keys). */
+export const PAYMENT_FAILURE_LABEL_KEY: Record<PaymentFailureCategory, MessageKey> = {
+  CUSTOMER_CANCELLED: "admin.orderDetailPage.paymentFailure.CUSTOMER_CANCELLED",
+  ABANDONED: "admin.orderDetailPage.paymentFailure.ABANDONED",
+  CARD_DECLINED: "admin.orderDetailPage.paymentFailure.CARD_DECLINED",
+  AUTHENTICATION_FAILED: "admin.orderDetailPage.paymentFailure.AUTHENTICATION_FAILED",
+  INSUFFICIENT_FUNDS: "admin.orderDetailPage.paymentFailure.INSUFFICIENT_FUNDS",
+  MERCHANT_CONFIG: "admin.orderDetailPage.paymentFailure.MERCHANT_CONFIG",
+  NOT_APPROVED: "admin.orderDetailPage.paymentFailure.NOT_APPROVED",
+  EXPIRED: "admin.orderDetailPage.paymentFailure.EXPIRED",
+  GATEWAY_ERROR: "admin.orderDetailPage.paymentFailure.GATEWAY_ERROR",
+  AMOUNT_MISMATCH: "admin.orderDetailPage.paymentFailure.AMOUNT_MISMATCH",
+  UNKNOWN: "admin.orderDetailPage.paymentFailure.UNKNOWN",
+};
+
+export const PAYMENT_FAILURE_HINT_KEY: Record<PaymentFailureCategory, MessageKey> = {
+  CUSTOMER_CANCELLED: "admin.orderDetailPage.paymentFailure.CUSTOMER_CANCELLED_hint",
+  ABANDONED: "admin.orderDetailPage.paymentFailure.ABANDONED_hint",
+  CARD_DECLINED: "admin.orderDetailPage.paymentFailure.CARD_DECLINED_hint",
+  AUTHENTICATION_FAILED: "admin.orderDetailPage.paymentFailure.AUTHENTICATION_FAILED_hint",
+  INSUFFICIENT_FUNDS: "admin.orderDetailPage.paymentFailure.INSUFFICIENT_FUNDS_hint",
+  MERCHANT_CONFIG: "admin.orderDetailPage.paymentFailure.MERCHANT_CONFIG_hint",
+  NOT_APPROVED: "admin.orderDetailPage.paymentFailure.NOT_APPROVED_hint",
+  EXPIRED: "admin.orderDetailPage.paymentFailure.EXPIRED_hint",
+  GATEWAY_ERROR: "admin.orderDetailPage.paymentFailure.GATEWAY_ERROR_hint",
+  AMOUNT_MISMATCH: "admin.orderDetailPage.paymentFailure.AMOUNT_MISMATCH_hint",
+  UNKNOWN: "admin.orderDetailPage.paymentFailure.UNKNOWN_hint",
 };
 
 /**

@@ -19,7 +19,7 @@ import {
   ORDER_STATUS_LABEL_KEY,
   ORDER_STATUS_TONE,
 } from "./orderStatus";
-import { orderPaymentContext } from "@/features/orders/constants";
+import { orderPaymentContext, PAYMENT_FAILURE_LABEL_KEY } from "@/features/orders/constants";
 import { OrderExportDialog } from "./OrderExportDialog";
 import { customerName, customerEmail, customerLabel, isGuestOrder } from "./orderCustomer";
 import type { ApiOrderListRow, OrderStatus } from "@/features/orders/types";
@@ -102,6 +102,11 @@ export function OrdersAdminPage() {
               {t(ORDER_STATUS_LABEL_KEY[o.status])}
             </Badge>
             <Badge tone={pay.tone}>{t(pay.labelKey)}</Badge>
+            {o.paymentFailure && o.paymentStatus !== "PAID" ? (
+              <span className="max-w-[16rem] text-xs text-bloom-700">
+                {t(PAYMENT_FAILURE_LABEL_KEY[o.paymentFailure.category] ?? PAYMENT_FAILURE_LABEL_KEY.UNKNOWN)}
+              </span>
+            ) : null}
           </div>
         );
       },
