@@ -538,9 +538,9 @@ export const messages = {
       clearDate: "Clear date",
       continueToPayment: "Continue to payment",
       orderNote: "Order note",
-      orderNoteHint: "Optional message — gift card, delivery instructions, etc.",
+      orderNoteHint: "Optional — any special instructions for the delivery.",
       orderNotePlaceholder:
-        "Leave at reception, surprise delivery, gift card message…",
+        "Leave at reception, call on arrival, gate or building details, best time to deliver…",
       reviewOrder: "Review order",
       reviewHeading: "Review your order",
       reviewSubtitle: "One last look before we send it to the boutique team.",
@@ -2700,9 +2700,9 @@ export const messages = {
       clearDate: "مسح التاريخ",
       continueToPayment: "متابعة إلى الدفع",
       orderNote: "ملاحظة الطلب",
-      orderNoteHint: "رسالة اختيارية — بطاقة إهداء، تعليمات التوصيل، إلخ.",
+      orderNoteHint: "اختياري — أي تعليمات خاصة بالتوصيل.",
       orderNotePlaceholder:
-        "اتركه عند الاستقبال، توصيل كمفاجأة، رسالة بطاقة الإهداء…",
+        "اتركه عند الاستقبال، اتصل عند الوصول، تفاصيل البوابة أو المبنى، أفضل وقت للتوصيل…",
       reviewOrder: "مراجعة الطلب",
       reviewHeading: "راجع طلبك",
       reviewSubtitle: "نظرة أخيرة قبل أن نرسله إلى فريق البوتيك.",
