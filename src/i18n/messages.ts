@@ -540,7 +540,7 @@ export const messages = {
       orderNote: "Order note",
       orderNoteHint: "Optional — any special instructions for the delivery.",
       orderNotePlaceholder:
-        "Leave at reception, call on arrival, gate or building details, best time to deliver…",
+        "Leave at reception, call on arrival, gate or building details…",
       reviewOrder: "Review order",
       reviewHeading: "Review your order",
       reviewSubtitle: "One last look before we send it to the boutique team.",
@@ -2702,7 +2702,7 @@ export const messages = {
       orderNote: "ملاحظة الطلب",
       orderNoteHint: "اختياري — أي تعليمات خاصة بالتوصيل.",
       orderNotePlaceholder:
-        "اتركه عند الاستقبال، اتصل عند الوصول، تفاصيل البوابة أو المبنى، أفضل وقت للتوصيل…",
+        "اتركه عند الاستقبال، اتصل عند الوصول، تفاصيل البوابة أو المبنى…",
       reviewOrder: "مراجعة الطلب",
       reviewHeading: "راجع طلبك",
       reviewSubtitle: "نظرة أخيرة قبل أن نرسله إلى فريق البوتيك.",
