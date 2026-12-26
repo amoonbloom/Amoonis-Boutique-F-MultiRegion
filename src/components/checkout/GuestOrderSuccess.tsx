@@ -11,7 +11,6 @@ import { STORAGE_KEYS } from "@/constants/storage-keys";
 import { useT } from "@/i18n/useT";
 import { useCart } from "@/features/cart/hooks/useCart";
 import { trackPurchase } from "@/lib/gtm";
-import { trackPixelPurchase } from "@/lib/metaPixel";
 import { clearPendingOnlineOrder } from "@/lib/pendingOnlineOrder";
 import { ordersApi } from "@/features/orders/api/orders.api";
 import { queryKeys } from "@/services/queryKeys";
@@ -97,7 +96,6 @@ export function GuestOrderSuccess({ orderId }: { orderId?: string }) {
     if (order && !tracked.current) {
       tracked.current = true;
       trackPurchase(order);
-      trackPixelPurchase(order);
     }
   }, [order]);
 
